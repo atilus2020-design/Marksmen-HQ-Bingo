@@ -13,6 +13,9 @@
 | Red | Late, or a weekly/monthly goal is falling behind pace |
 | Gray | Free space |
 
+### Getting in
+Open the app and enter your group's **Leader code** and your name (first name and last initial, the same every time). Give your men the **Member code** for your group; keep the Leader code to yourself. If a code stops working, leadership changed it: ask them for the new one.
+
 ### Every week (10 minutes)
 1. **Log the week:** open your Weekly square → tap this week's box (add attendance if you like). Do the same monthly for the Monthly row. You need **48 of 52 weeks** and **10 of 12 months**. One week never finishes the square. Missing too many turns it red.
 2. **Submit your weekly report:** Reports → week, attendance, wins, where you need help. Leadership reads "needs help" first.

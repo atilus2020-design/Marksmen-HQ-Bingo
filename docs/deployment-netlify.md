@@ -12,13 +12,11 @@ Nothing has been deployed yet. These are the exact steps. Expect about an hour t
    ```
 3. Seed: for a demo, run `supabase/seed.sql` in the SQL editor (it creates the six boards **and 13 sample users**). For production you can run it too and then use **Admin → Sample data → Clear** once real users exist, or copy only the groups/years/boards/goals part.
 4. Authentication settings:
-   - Providers → Email: **disable "Allow new users to sign up"** (accounts come from invitations).
-   - URL configuration: Site URL = your Netlify URL; add `https://<site>/auth/callback` to Redirect URLs.
-   - SMTP: set a custom SMTP (e.g. Resend SMTP) so invite/magic-link emails are not rate-limited by the built-in sender.
-   - Rate limits and (optionally) CAPTCHA: Authentication → Rate Limits / Attack Protection.
+   - Sign In / Providers → Email: **disable "Allow new users to sign up"**. People enter with access codes; the server creates their hidden login.
+   - URL configuration: Site URL = your Netlify URL. (No redirect URLs are needed: there are no email links.)
 5. Database → Extensions: enable **pg_cron** (the migration schedules weekly reminders when it's available). If you can't, set `REMINDERS_VIA_NETLIFY=true` on Netlify instead.
-6. Create the first real admin: invite yourself (Authentication → Users → Invite), then in the SQL editor:
-   `update public.profiles set role = 'admin' where email = 'you@example.org';`
+6. Get the access codes: the seed creates them at random. Read them in the SQL editor with
+   `select label, code from public.access_codes order by label;` (or, once signed in, Admin → Access codes & people). If you did not run the seed, run `select public.ensure_access_codes();` first. Enter the **Admin** code and your name to become the first real admin. **`SUPABASE_SERVICE_ROLE_KEY` must be set on Netlify**, or nobody can sign in.
 
 ## 2. Netlify site
 1. Netlify → Add new project → Import from GitHub → this repository. Build command `npm run build`, publish `.next` (from `netlify.toml`). The Next.js runtime is detected automatically; functions in `netlify/functions/` are picked up from `netlify.toml`.
@@ -35,7 +33,7 @@ Nothing has been deployed yet. These are the exact steps. Expect about an hour t
 | `REMINDERS_VIA_NETLIFY` | `true` only without pg_cron | Functions |
 | Agent Console vars | see [agent-console.md](agent-console.md) | Functions |
 
-3. Deploy. Visit the site, sign in, check Home, Boards and Command Center.
+3. Deploy. Visit the site, enter a code and your name, check Home, Boards and Command Center.
 4. Clear the demo **as-of date** in Admin → Years & thresholds (the seed sets 2027-05-15).
 5. Optional: custom domain (e.g. `hq.<church-domain>`); HTTPS is automatic.
 

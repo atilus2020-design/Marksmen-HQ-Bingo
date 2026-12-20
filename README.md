@@ -15,7 +15,7 @@ cp .env.example .env.local    # paste the local URL, anon key and service_role k
 npm run db:reset              # applies supabase/migrations + supabase/seed.sql
 npm run dev                   # http://localhost:3000
 ```
-Sign in with a **sample user** (password `Marksmen-Sample-2027!`): `admin@sample.marksmen.test`, `tech@…`, `media.leader@…`, `media.member@…`, `food.leader@…`, and so on (13 in total, all ending in `@sample.marksmen.test`). Remove them all in **Admin → Sample data**.
+The app opens to an **access-code screen**: the code sets the role and group, then you type your name. The seed creates random codes; list them with `docker exec supabase_db_Marksmen-HQ-Bingo psql -U postgres -c "select label, code from access_codes order by label"`. To act as a **sample user**, enter the code for their role plus their exact sample name, e.g. the *Media Member* code with `Sample Media Member` (13 sample people, all named `Sample …`). Remove them all in **Admin → Sample data**.
 
 The seed sets an **as-of date of 2027-05-15** so the boards show mid-year progress. Clear it in Admin → Years & thresholds for real use.
 

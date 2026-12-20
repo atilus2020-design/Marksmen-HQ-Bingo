@@ -406,6 +406,20 @@ select b.id, y.id, g.id, 'Sample award: fresh short-form ad format', pg_temp.pid
 from public.badges b, public.years y, public.groups g
 where b.code = 'innovation_award' and y.year = 2027 and g.short_name = 'Media';
 
+-- ------------------------------------------------------------------ access codes
+-- One Admin code, one Technical Admin code, and a Leader + Member code per group.
+-- The codes are RANDOM: read them in Admin Settings → Access codes. Nothing here is a secret.
+select public.ensure_access_codes();
+
+-- Sample people sign in with the code for their role and their exact sample name,
+-- e.g. the Media Member code + "Sample Media Member".
+update public.profiles p set access_code_id = c.id
+from public.access_codes c
+where p.is_sample and c.role = p.role and (
+  p.role in ('admin', 'tech')
+  or c.group_id = (select m.group_id from public.group_memberships m where m.profile_id = p.id limit 1)
+);
+
 -- The audit trail should start clean after seeding.
 truncate public.audit_log;
 delete from public.notifications;

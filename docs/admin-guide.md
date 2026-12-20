@@ -14,11 +14,14 @@
 - **Events:** leaders propose, members suggest. Approve, Return (with a note) or Reject. After the event, the leader records the outcome; you **Verify outcome & complete**.
 - **Finances:** leaders' entries wait for you (Approve/Reject). Yours are approved automatically. Recordkeeping only: no payments happen in the app.
 
-### People (Admin → Users & roles)
-- **Invite** a brother by name and email. He gets an email to set his password.
-- Set his **role** (Member, Group Leader, GovernMen Admin, Technical Admin) and add him to his group(s) as member or leader.
-- Untick **Active** when someone leaves (keeps history, blocks sign-in to data).
-- The **Technical Admin** can manage accounts but can't see money, evidence files or who participated. That's on purpose.
+### Access codes and people (Admin → Access codes & people)
+- **There are no accounts.** The app opens to a code screen. The code decides what a brother can do; then he types his name.
+- **The codes:** one **Admin** code (GovernMen: approves goals, sees everything), one **Technical Admin** code, and for each group a **Leader** code and a **Member** code. Tap **Show code** to read one out.
+- **Give each code only to the men in that role and group.** Ask them to use the same name every time (first name and last initial), so their work is credited to them.
+- **Change code** when someone leaves or a code gets around. Leave the box blank for a random code, or type your own (6 to 20 letters or numbers). Everyone who used the old code is signed out and must enter the new one. **Turn off** stops a code completely.
+- A brother appears under **People** the first time he enters. Untick **Active** to block just him without changing the code for everyone.
+- Added a new group? Tap **Create codes for new groups**.
+- The **Technical Admin** can change the codes (except the Admin code) but can't see money, evidence files or who participated. That's on purpose.
 
 ### Goals and boards
 - Tap any square → **Edit goal** to fix wording, targets, deadlines.

@@ -26,6 +26,7 @@ export interface Profile {
   role: AppRole;
   active: boolean;
   is_sample: boolean;
+  access_code_id: string | null;
 }
 
 export interface Membership {
@@ -114,6 +115,11 @@ export interface BoardData {
 
 export const getSupabase = cache(async () => createClient());
 
+const codeStillValid = cache(async (): Promise<boolean> => {
+  const { data } = await (await getSupabase()).rpc("my_code_ok");
+  return data === true;
+});
+
 export const getViewer = cache(async (): Promise<Viewer | null> => {
   const supabase = await getSupabase();
   const {
@@ -122,6 +128,8 @@ export const getViewer = cache(async (): Promise<Viewer | null> => {
   if (!user) return null;
   const { data: profile } = await supabase.from("profiles").select("*").eq("user_id", user.id).maybeSingle();
   if (!profile) return null;
+  // People who entered with an access code lose access when that code is changed or turned off.
+  if (profile.access_code_id && !(await codeStillValid())) return null;
   const { data: memberships } = await supabase
     .from("group_memberships")
     .select("group_id, profile_id, is_leader")
@@ -146,7 +154,12 @@ export const getViewer = cache(async (): Promise<Viewer | null> => {
 /** Use at the top of every protected page. Defense in depth: RLS still applies. */
 export async function requireViewer(): Promise<Viewer> {
   const v = await getViewer();
-  if (!v) redirect("/login");
+  if (!v) {
+    const {
+      data: { user },
+    } = await (await getSupabase()).auth.getUser();
+    redirect(user ? "/login?expired=1" : "/login");
+  }
   if (!v.profile.active) redirect("/login?inactive=1");
   return v;
 }

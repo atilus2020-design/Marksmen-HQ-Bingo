@@ -35,6 +35,8 @@ test("goal panel is keyboard reachable and closes with Escape", async ({ page })
   await square.focus();
   await page.keyboard.press("Enter");
   await expect(page.getByRole("dialog")).toBeVisible();
+  // Focus moves into the panel once it is ready for the keyboard.
+  await expect.poll(() => page.evaluate(() => !!document.activeElement?.closest("[role=dialog]"))).toBe(true);
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog")).toHaveCount(0);
 });

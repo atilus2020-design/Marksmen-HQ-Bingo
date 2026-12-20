@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 
-const PUBLIC_PATHS = ["/login", "/auth", "/reset-password", "/offline", "/manifest.webmanifest", "/sw.js"];
+const PUBLIC_PATHS = ["/login", "/offline", "/manifest.webmanifest", "/sw.js"];
 
 export async function middleware(request: NextRequest) {
   let response = NextResponse.next({ request });

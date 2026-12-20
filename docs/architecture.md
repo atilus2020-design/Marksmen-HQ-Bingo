@@ -23,7 +23,7 @@ src/
                       resources, notifications, admin, agents
     actions/          server actions (auth, goals, ministry, admin): Zod + role re-check
     api/export/       Excel export + goal-import template (run as the signed-in user, RLS applies)
-    login, reset-password, auth/callback, offline
+    login (access-code screen), offline
   components/         BingoBoard, GoalPanel, AgentConsole, Nav, ui primitives …
   lib/
     bingo/            PURE calculation module (types.ts, calc.ts): status, pace, lines, health, points
@@ -43,7 +43,7 @@ docs/                 you are here
 ```
 
 ## Request flow
-1. **Middleware** refreshes the Supabase auth cookie. Signed-out visitors go to `/login`.
+1. **Middleware** refreshes the Supabase auth cookie. Signed-out visitors go to `/login`, the access-code screen (see [security.md](security.md#authentication)).
 2. **Server components** load data with the *user's* Supabase session, so **RLS decides what each person sees**. `src/lib/data.ts#loadMinistry` loads every board of a year once per request and derives status, lines, health and points with the pure functions in `src/lib/bingo/calc.ts`.
 3. **Mutations** are server actions in `src/app/actions/*`. Each one: parses input with Zod → loads the viewer from the database → re-checks the role → writes through RLS → `revalidatePath` → redirects back with a flash message. Workflow transitions (submit, approve/return, reopen, assign, event review) are Postgres **RPCs** (`security definer`) that re-check permissions in SQL.
 4. **Triggers** write the audit log, create notifications, guard protected columns, and keep counters in sync.

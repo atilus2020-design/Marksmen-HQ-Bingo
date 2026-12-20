@@ -45,6 +45,7 @@ Images are re-encoded server-side with `sharp` (JPEG, rotation applied, **EXIF/G
 ## Admin functions
 - `create_year_from_template(from, to)`: copies boards, goals and milestones, shifts deadlines, resets progress.
 - `clear_sample_data()`: removes the `@sample.marksmen.test` users and everything they logged; refuses if the caller is a sample user.
+- `access_codes` (label, role, group_id, code, active, rotated_at) + `profiles.access_code_id`: sign-in by code. `ensure_access_codes()`, `set_access_code(id, code?)`, `set_access_code_active(id, bool)` for admins/tech (tech never the Admin code); `redeem_access_code(code, ip_hash)` and `code_identity(code_id, name)` for the **service role only**; `my_code_ok()` for the app's session check. `code_attempts` holds hashed addresses for rate limiting. Tests: `tests/db/access-codes.test.ts`.
 - `queue_weekly_reminders()`: "report due" + "behind schedule" notifications. Scheduled with pg_cron Mondays 13:00 UTC (fallback: Netlify scheduled function).
 
 ## Proven by tests

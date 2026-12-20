@@ -26,7 +26,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<Rec
 
   return (
     <div className="space-y-6">
-      <Flash message={sp.password === "updated" ? "Password updated." : sp.denied ? "That page is for leadership only." : null} tone={sp.denied ? "red" : "green"} />
+      <Flash message={sp.denied ? "That page is for leadership only." : null} tone={sp.denied ? "red" : "green"} />
       <section>
         <h1 className="h1">
           {greet}, {viewer.profile.full_name.split(" ")[0] || "brother"}

@@ -1,7 +1,7 @@
 "use server";
 import { z } from "zod";
 import ExcelJS from "exceljs";
-import { createClient, createServiceClient } from "@/lib/supabase/server";
+import { createClient } from "@/lib/supabase/server";
 import { done, fail, friendly, safeBack } from "@/lib/actions-util";
 import { getViewer } from "@/lib/data";
 import { parseGoalRows } from "@/lib/import";
@@ -19,21 +19,37 @@ async function adminCtx(form: FormData, allowTech = false) {
 }
 
 // ------------------------------------------------------------------ users (admin + tech)
-export async function inviteUser(form: FormData) {
-  const { back } = await adminCtx(form, true);
+// ------------------------------------------------------------------ access codes (admin + tech)
+/** New code for a role: random, or the one typed in. Everyone who used the old code must enter the new one. */
+export async function changeAccessCode(form: FormData) {
+  const { back, supabase } = await adminCtx(form, true);
   const parsed = z
-    .object({ email: z.string().trim().toLowerCase().email(), full_name: z.string().trim().min(2).max(120) })
-    .safeParse({ email: form.get("email"), full_name: form.get("full_name") });
-  if (!parsed.success) fail(back, parsed.error.issues[0].message);
-  // Service role is required to create auth users. Role was verified above.
-  const admin = createServiceClient();
-  const site = process.env.NEXT_PUBLIC_SITE_URL ?? "";
-  const { error } = await admin.auth.admin.inviteUserByEmail(parsed.data.email, {
-    data: { full_name: parsed.data.full_name },
-    redirectTo: `${site}/auth/callback?next=/reset-password`,
-  });
-  if (error) fail(back, error.message.includes("already") ? "That email already has an account." : "Invite failed. Check email settings.");
-  done(back, `Invitation sent to ${parsed.data.email}.`);
+    .object({ id: uuid, code: z.string().trim().max(40).optional() })
+    .safeParse({ id: form.get("id"), code: opt(form.get("code")) });
+  if (!parsed.success) fail(back, "Invalid code.");
+  const { data, error } = await supabase.rpc("set_access_code", { p_id: parsed.data.id, p_code: parsed.data.code ?? null });
+  if (error) fail(back, error.code === "23505" ? "That code is already used for another role." : friendly(error));
+  done(back, `New code saved: ${formatCode(String(data))}. Share it with the people in that role.`);
+}
+
+export async function setAccessCodeActive(form: FormData) {
+  const { back, supabase } = await adminCtx(form, true);
+  const parsed = z.object({ id: uuid, active: z.enum(["on", "off"]) }).safeParse({ id: form.get("id"), active: form.get("active") });
+  if (!parsed.success) fail(back, "Invalid code.");
+  const { error } = await supabase.rpc("set_access_code_active", { p_id: parsed.data.id, p_active: parsed.data.active === "on" });
+  if (error) fail(back, friendly(error));
+  done(back, parsed.data.active === "on" ? "Code turned on." : "Code turned off. Everyone using it has been signed out.");
+}
+
+export async function createMissingCodes(form: FormData) {
+  const { back, supabase } = await adminCtx(form, true);
+  const { data, error } = await supabase.rpc("ensure_access_codes");
+  if (error) fail(back, friendly(error));
+  done(back, data ? `Created ${data} new code${data === 1 ? "" : "s"}.` : "Every group already has its codes.");
+}
+
+function formatCode(c: string): string {
+  return c.length === 8 ? `${c.slice(0, 4)}-${c.slice(4)}` : c;
 }
 
 export async function updateUser(form: FormData) {

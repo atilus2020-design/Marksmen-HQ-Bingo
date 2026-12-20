@@ -3,14 +3,14 @@ import { redirect } from "next/navigation";
 import { Flash, PageHeader } from "@/components/ui";
 import { fmtDate, getAllMemberships, getGroups, getProfilesMap, getSupabase, getYears, requireViewer } from "@/lib/data";
 import {
-  awardBadge, clearSampleData, createYear, importGoals, inviteUser, makeCurrentYear, saveBoardSettings, saveGroup, saveYearSettings, setMembership, updateUser,
+  awardBadge, changeAccessCode, clearSampleData, createMissingCodes, createYear, importGoals, makeCurrentYear, setAccessCodeActive, saveBoardSettings, saveGroup, saveYearSettings, setMembership, updateUser,
 } from "@/app/actions/admin";
 import { postAnnouncement } from "@/app/actions/ministry";
 
 export const metadata: Metadata = { title: "Admin Settings" };
 
 const TABS = [
-  ["users", "Users & roles"],
+  ["users", "Access codes & people"],
   ["groups", "Groups & boards"],
   ["years", "Years & thresholds"],
   ["import", "Import goals"],
@@ -30,7 +30,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
 
   return (
     <div className="space-y-4">
-      <PageHeader title="Admin Settings" subtitle={viewer.isAdmin ? "Everything is data: groups, boards, years and goals can change without a developer." : "Technical admin: accounts and roles."} />
+      <PageHeader title="Admin Settings" subtitle={viewer.isAdmin ? "Everything is data: groups, boards, years and goals can change without a developer." : "Technical admin: access codes and people."} />
       <nav aria-label="Admin sections" className="-mx-1 flex gap-1 overflow-x-auto pb-1">
         {tabs.map(([k, label]) => (
           <a key={k} href={`/admin?tab=${k}`} aria-current={k === tab ? "page" : undefined} className={`btn whitespace-nowrap ${k === tab ? "bg-navy text-white" : "btn-ghost"}`}>{label}</a>
@@ -50,26 +50,20 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
 }
 
 async function Users({ back, isAdmin, selfId }: { back: string; isAdmin: boolean; selfId: string }) {
-  const [profiles, ms, groups] = await Promise.all([getProfilesMap(), getAllMemberships(), getGroups()]);
+  const [profiles, ms, groups, codes] = await Promise.all([getProfilesMap(), getAllMemberships(), getGroups(), getAccessCodes()]);
+  const codeLabels = new Map(codes.map((c) => [c.id, c.label]));
   return (
     <div className="space-y-4">
-      <section className="card" aria-labelledby="inv">
-        <h2 id="inv" className="h2 mb-2">Invite a brother</h2>
-        <form action={inviteUser} className="grid gap-3 sm:grid-cols-3">
-          <input type="hidden" name="back" value={back} />
-          <div><label className="label" htmlFor="inv-name">Full name</label><input className="input" id="inv-name" name="full_name" required /></div>
-          <div><label className="label" htmlFor="inv-email">Email</label><input className="input" id="inv-email" name="email" type="email" required autoComplete="off" /></div>
-          <button className="btn-gold self-end">Send invite</button>
-        </form>
-      </section>
+      <AccessCodes back={back} isAdmin={isAdmin} profiles={[...profiles.values()]} />
       <section className="card overflow-x-auto" aria-labelledby="users-h" tabIndex={0}>
-        <h2 id="users-h" className="h2 mb-2">Users ({profiles.size})</h2>
+        <h2 id="users-h" className="h2 mb-1">People ({profiles.size})</h2>
+        <p className="mb-2 text-sm muted">A person appears here the first time they enter a code with their name. Turn off &ldquo;Active&rdquo; to block one person without changing the code for everyone.</p>
         <table className="table text-sm">
           <thead><tr><th scope="col">Name</th><th scope="col">Role & status</th><th scope="col">Groups</th></tr></thead>
           <tbody>
             {[...profiles.values()].sort((a, b) => a.full_name.localeCompare(b.full_name)).map((p) => (
               <tr key={p.id}>
-                <td className="align-top"><strong>{p.full_name}</strong>{p.is_sample && <span className="chip ml-1 bg-gold text-navy-900">sample</span>}<br /><span className="text-xs muted break-all">{p.email}</span></td>
+                <td className="align-top"><strong>{p.full_name}</strong>{p.is_sample && <span className="chip ml-1 bg-gold text-navy-900">sample</span>}<br /><span className="text-xs muted">{p.access_code_id ? `Code: ${codeLabels.get(p.access_code_id) ?? "removed"}` : "No code"}</span></td>
                 <td className="align-top">
                   <form action={updateUser} className="flex flex-wrap items-center gap-2">
                     <input type="hidden" name="back" value={back} />
@@ -271,7 +265,7 @@ async function SampleData({ back }: { back: string }) {
   return (
     <section className="card space-y-3 border-2 border-red-600" aria-labelledby="sd">
       <h2 id="sd" className="h2">Clear sample data</h2>
-      <p>Removes the {samples} clearly marked sample users (emails ending in <code>@sample.marksmen.test</code>) and everything they logged: progress, comments, evidence, reports, events and finance entries. Goals they approved go back to active. Real users and the goals themselves are kept. <strong>This cannot be undone.</strong></p>
+      <p>Removes the {samples} clearly marked sample people (all named “Sample …”) and everything they logged: progress, comments, evidence, reports, events and finance entries. Goals they approved go back to active. Real users and the goals themselves are kept. <strong>This cannot be undone.</strong></p>
       <p className="text-sm muted">You must be signed in as a real (non-sample) admin.</p>
       <form action={clearSampleData} className="flex flex-wrap items-end gap-3">
         <input type="hidden" name="back" value={back} />
@@ -310,6 +304,83 @@ async function Audit({ table }: { table?: string }) {
         ))}
         {rows.length === 0 && <li className="muted">No changes recorded yet.</li>}
       </ul>
+    </section>
+  );
+}
+
+interface AccessCode {
+  id: string;
+  label: string;
+  role: string;
+  group_id: string | null;
+  code: string;
+  active: boolean;
+  rotated_at: string;
+}
+
+async function getAccessCodes(): Promise<AccessCode[]> {
+  const { data } = await (await getSupabase()).from("access_codes").select("id, label, role, group_id, code, active, rotated_at");
+  const order = { admin: 0, tech: 1, leader: 2, member: 3 } as Record<string, number>;
+  return ((data ?? []) as AccessCode[]).sort((a, b) => a.label.localeCompare(b.label) || order[a.role] - order[b.role]);
+}
+
+const ROLE_HELP: Record<string, string> = {
+  admin: "Approves goals and events, sees everything",
+  tech: "Maintains the app; cannot see money or evidence",
+  leader: "Submits progress and reports for this group",
+  member: "Logs progress and suggests events for this group",
+};
+
+async function AccessCodes({ back, isAdmin, profiles }: { back: string; isAdmin: boolean; profiles: { access_code_id: string | null }[] }) {
+  const codes = await getAccessCodes();
+  const used = (id: string) => profiles.filter((p) => p.access_code_id === id).length;
+  const show = (c: string) => (c.length === 8 ? `${c.slice(0, 4)}-${c.slice(4)}` : c);
+  return (
+    <section className="card space-y-3" aria-labelledby="codes-h">
+      <div>
+        <h2 id="codes-h" className="h2">Access codes</h2>
+        <p className="text-sm muted">
+          The app opens to a code screen. The code decides what a person can do; then they type their name so their work is credited to them.
+          Share each code only with the people in that role. Changing or turning off a code signs out everyone who used it.
+          {!isAdmin && " The Admin code is hidden from technical admins."}
+        </p>
+      </div>
+      <ul className="space-y-2">
+        {codes.map((c) => (
+          <li key={c.id} className={`rounded-lg border p-3 ${c.active ? "border-black/10 dark:border-white/15" : "border-red-300 opacity-80"}`}>
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <div>
+                <strong>{c.label}</strong> {!c.active && <span className="chip tone-red">Off</span>}
+                <p className="text-xs muted">{ROLE_HELP[c.role]} · {used(c.id)} {used(c.id) === 1 ? "person" : "people"}</p>
+              </div>
+              <details>
+                <summary className="btn-ghost cursor-pointer px-3">Show code</summary>
+                <p className="mt-1 select-all font-display text-2xl tracking-[0.2em]" aria-label={`Code for ${c.label}`}>{show(c.code)}</p>
+              </details>
+            </div>
+            <div className="mt-2 flex flex-wrap items-end gap-2">
+              <form action={changeAccessCode} className="flex flex-wrap items-end gap-2">
+                <input type="hidden" name="back" value={back} />
+                <input type="hidden" name="id" value={c.id} />
+                <div>
+                  <label className="label" htmlFor={`code-${c.id}`}>New code (blank = random)</label>
+                  <input className="input w-44 uppercase" id={`code-${c.id}`} name="code" maxLength={40} autoComplete="off" spellCheck={false} placeholder="optional" />
+                </div>
+                <button className="btn-ghost px-3">Change code</button>
+              </form>
+              <form action={setAccessCodeActive}>
+                <input type="hidden" name="back" value={back} />
+                <input type="hidden" name="id" value={c.id} />
+                <button name="active" value={c.active ? "off" : "on"} className="btn-ghost px-3">{c.active ? "Turn off" : "Turn on"}</button>
+              </form>
+            </div>
+          </li>
+        ))}
+      </ul>
+      <form action={createMissingCodes}>
+        <input type="hidden" name="back" value={back} />
+        <button className="btn-ghost">Create codes for new groups</button>
+      </form>
     </section>
   );
 }

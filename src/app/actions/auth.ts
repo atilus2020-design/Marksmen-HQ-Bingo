@@ -1,67 +1,80 @@
 "use server";
+import { createHash, randomBytes } from "node:crypto";
 import { redirect } from "next/navigation";
-import { headers } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { z } from "zod";
-import { createClient } from "@/lib/supabase/server";
+import { createClient, createServiceClient } from "@/lib/supabase/server";
 
-const email = z.string().trim().toLowerCase().email().max(200);
-
-async function origin() {
-  const h = await headers();
-  return process.env.NEXT_PUBLIC_SITE_URL ?? `${h.get("x-forwarded-proto") ?? "https"}://${h.get("host")}`;
-}
+export type CodeState = { error?: string } | undefined;
 
 function safeNext(next: FormDataEntryValue | null): string {
   const n = typeof next === "string" ? next : "/";
   return n.startsWith("/") && !n.startsWith("//") ? n : "/";
 }
 
-export async function signInWithPassword(_: unknown, form: FormData) {
-  const parsed = z.object({ email, password: z.string().min(6).max(200) }).safeParse({
-    email: form.get("email"),
-    password: form.get("password"),
-  });
-  if (!parsed.success) return { error: "Enter a valid email and password." };
-  const supabase = await createClient();
-  const { error } = await supabase.auth.signInWithPassword(parsed.data);
-  if (error) return { error: error.status === 429 ? "Too many attempts. Wait a minute and try again." : "Email or password is incorrect." };
-  redirect(safeNext(form.get("next")));
+/** A hash of the caller's address, so attempts can be rate-limited without storing IPs. */
+async function ipHash(): Promise<string> {
+  const h = await headers();
+  const ip = h.get("x-nf-client-connection-ip") ?? h.get("x-forwarded-for")?.split(",")[0]?.trim() ?? h.get("x-real-ip") ?? "unknown";
+  return createHash("sha256").update(`marksmen-code:${ip}`).digest("hex");
 }
 
-export async function sendMagicLink(_: unknown, form: FormData) {
-  const parsed = email.safeParse(form.get("email"));
-  if (!parsed.success) return { error: "Enter a valid email." };
-  const supabase = await createClient();
-  const { error } = await supabase.auth.signInWithOtp({
-    email: parsed.data,
-    options: { shouldCreateUser: false, emailRedirectTo: `${await origin()}/auth/callback?next=${encodeURIComponent(safeNext(form.get("next")))}` },
-  });
-  // Same message whether or not the account exists (no account enumeration).
-  if (error && error.status === 429) return { error: "Too many requests. Please wait a minute." };
-  return { ok: "If that email belongs to a Marksmen HQ account, a sign-in link is on its way." };
-}
+const schema = z.object({
+  code: z.string().trim().min(4, "Enter your access code.").max(40, "That code is too long."),
+  name: z
+    .string()
+    .trim()
+    .min(2, "Enter your name (at least 2 letters).")
+    .max(60, "Use 60 characters or fewer for your name.")
+    .regex(/^[\p{L}\p{M}\p{N}' .()-]+$/u, "Use letters and numbers only for your name."),
+});
 
-export async function sendPasswordReset(_: unknown, form: FormData) {
-  const parsed = email.safeParse(form.get("email"));
-  if (!parsed.success) return { error: "Enter a valid email." };
-  const supabase = await createClient();
-  const { error } = await supabase.auth.resetPasswordForEmail(parsed.data, {
-    redirectTo: `${await origin()}/auth/callback?next=/reset-password`,
-  });
-  if (error && error.status === 429) return { error: "Too many requests. Please wait a minute." };
-  return { ok: "If that email has an account, a reset link is on its way." };
-}
-
-export async function updatePassword(_: unknown, form: FormData) {
-  const parsed = z
-    .object({ password: z.string().min(10, "Use at least 10 characters").max(200), confirm: z.string() })
-    .refine((v) => v.password === v.confirm, { message: "Passwords do not match" })
-    .safeParse({ password: form.get("password"), confirm: form.get("confirm") });
+/**
+ * Signs a person in with an access code and their name.
+ * The code decides the role and group. The name picks (or creates) their own profile under
+ * that code, so their progress is credited to them. The person never sees an account.
+ */
+export async function enterWithCode(_: CodeState, form: FormData): Promise<CodeState> {
+  const parsed = schema.safeParse({ code: form.get("code"), name: form.get("name") });
   if (!parsed.success) return { error: parsed.error.issues[0].message };
+  const name = parsed.data.name.replace(/\s+/g, " ");
+
+  let service;
+  try {
+    service = createServiceClient();
+  } catch {
+    return { error: "Sign-in is not set up yet (missing server key). Ask your technical admin." };
+  }
+
+  const { data: codes, error: codeError } = await service.rpc("redeem_access_code", { p_code: parsed.data.code, p_ip_hash: await ipHash() });
+  if (codeError) {
+    return {
+      error: codeError.message.includes("rate_limited")
+        ? "Too many wrong codes. Wait 15 minutes and try again."
+        : "Something went wrong. Try again in a moment.",
+    };
+  }
+  const code = (codes as { id: string | null }[] | null)?.[0];
+  if (!code?.id) return { error: "That code didn't work. Check it with your group leader." };
+
+  const { data: ids, error: idError } = await service.rpc("code_identity", { p_code: code.id, p_name: name });
+  if (idError) {
+    return { error: idError.message.includes("inactive") ? "That name has been turned off. Contact leadership." : "Something went wrong. Try again in a moment." };
+  }
+  const who = (ids as { user_id: string; email: string }[] | null)?.[0];
+  if (!who) return { error: "Something went wrong. Try again in a moment." };
+
+  // One-time password known only to this request, then a normal session cookie.
+  const password = randomBytes(32).toString("base64url");
+  const { error: pwError } = await service.auth.admin.updateUserById(who.user_id, { password });
+  if (pwError) return { error: "Something went wrong. Try again in a moment." };
   const supabase = await createClient();
-  const { error } = await supabase.auth.updateUser({ password: parsed.data.password });
-  if (error) return { error: error.message };
-  redirect("/?password=updated");
+  const { error: signInError } = await supabase.auth.signInWithPassword({ email: who.email, password });
+  if (signInError) return { error: signInError.status === 429 ? "Too many tries. Wait a minute and try again." : "Something went wrong. Try again in a moment." };
+
+  // Remember the name on this device so it is filled in next time (not a secret).
+  (await cookies()).set("mhq_name", name, { httpOnly: false, sameSite: "lax", secure: true, maxAge: 60 * 60 * 24 * 365, path: "/" });
+  redirect(safeNext(form.get("next")));
 }
 
 export async function signOut() {

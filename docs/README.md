@@ -23,6 +23,6 @@ This folder is the shared context for the people **and the AI agents** who build
 | Admin guide (one page, plain language) | [admin-guide.md](admin-guide.md) | you are GovernMen leadership or the technical admin |
 | Leader guide (one page, plain language) | [leader-guide.md](leader-guide.md) | you lead one of the groups |
 
-**Status (Dec 2026):** MVP steps 1–8 are built, plus events, calendar, finances, leaderboard and badges, resource center, email notifications and the Agent Console. Everything was verified against a local Supabase stack. Nothing has been deployed to a live Netlify site or Supabase project yet: see [deployment-netlify.md](deployment-netlify.md).
+**Status (Dec 2026):** MVP steps 1–8 are built, plus events, calendar, finances, leaderboard and badges, resource center, email notifications and the Agent Console. People sign in with **access codes** (one per role, with Leader and Member codes per group) and their name; there are no accounts. Everything was verified against a local Supabase stack. A live Supabase project and Netlify site exist; see [deployment-netlify.md](deployment-netlify.md).
 
 > "Iron sharpeneth iron; so a man sharpeneth the countenance of his friend." Proverbs 27:17
