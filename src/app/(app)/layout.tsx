@@ -8,10 +8,30 @@ import { signOut } from "@/app/actions/auth";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   if (!supabaseConfigured()) {
+    // Names only, never values. "In this build" = baked in when Netlify built the site;
+    // "on the server now" = what Netlify passes at run time. Different answers mean: rebuild.
+    const env = process.env as Record<string, string | undefined>;
+    const checks = [
+      ["NEXT_PUBLIC_SUPABASE_URL", Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL), Boolean(env["NEXT_PUBLIC_SUPABASE_URL"])],
+      ["NEXT_PUBLIC_SUPABASE_ANON_KEY", Boolean(process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY), Boolean(env["NEXT_PUBLIC_SUPABASE_ANON_KEY"])],
+      ["SUPABASE_SERVICE_ROLE_KEY", null, Boolean(env["SUPABASE_SERVICE_ROLE_KEY"])],
+    ] as const;
     return (
       <main id="main" className="mx-auto max-w-xl p-6">
         <h1 className="h1">Setup needed</h1>
-        <p className="mt-2">Set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY. See README → Environment variables.</p>
+        <p className="mt-2">The site can&apos;t find its Supabase settings. Add them in Netlify → Site configuration → Environment variables, then Deploys → Trigger deploy → Clear cache and deploy site.</p>
+        <table className="table mt-4 text-sm">
+          <thead><tr><th scope="col">Setting</th><th scope="col">In this build</th><th scope="col">On the server now</th></tr></thead>
+          <tbody>
+            {checks.map(([name, built, now]) => (
+              <tr key={name}>
+                <td className="break-all font-mono">{name}</td>
+                <td>{built === null ? "n/a" : built ? "✓ found" : "✗ missing"}</td>
+                <td>{now ? "✓ found" : "✗ missing"}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
       </main>
     );
   }
