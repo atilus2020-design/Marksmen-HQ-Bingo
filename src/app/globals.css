@@ -1,0 +1,86 @@
+@import "@fontsource/oswald/500.css";
+@import "@fontsource/oswald/700.css";
+@import "@fontsource/inter/400.css";
+@import "@fontsource/inter/600.css";
+@import "@fontsource/inter/700.css";
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --bg: #f5f5f5;
+  --card: #ffffff;
+  --text: #0b2638;
+  --muted: #4b5563;
+  --border: #d9dee3;
+  color-scheme: light;
+}
+.dark {
+  --bg: #0b1620;
+  --card: #12222f;
+  --text: #f1f5f9;
+  --muted: #a8b3bf;
+  --border: #253746;
+  color-scheme: dark;
+}
+
+html { -webkit-text-size-adjust: 100%; }
+body { background: var(--bg); color: var(--text); }
+
+@layer components {
+  .card { @apply rounded-xl border p-4 shadow-sm; background: var(--card); border-color: var(--border); }
+  .muted { color: var(--muted); }
+  .h1 { @apply font-display text-2xl font-bold uppercase tracking-wide sm:text-3xl; }
+  .h2 { @apply font-display text-lg font-bold uppercase tracking-wide; }
+  .btn {
+    @apply inline-flex min-h-tap items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition
+      focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-gold disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .btn-primary { @apply btn bg-marksmen text-white hover:bg-marksmen-600; }
+  .btn-gold { @apply btn bg-gold text-navy-900 hover:bg-gold-600; }
+  .btn-ghost { @apply btn border; border-color: var(--border); }
+  .btn-danger { @apply btn bg-red-700 text-white hover:bg-red-800; }
+  /* #1e7a55 on white text = 5.4:1 (brand green #27966B is only 3.9:1 with white). */
+  .btn-ok { @apply btn bg-[#1e7a55] text-white hover:bg-[#17633f]; }
+  .input {
+    @apply min-h-tap w-full rounded-lg border px-3 py-2 text-base focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-gold;
+    background: var(--card); border-color: var(--border); color: var(--text);
+  }
+  .label { @apply mb-1 block text-sm font-semibold; }
+  .chip { @apply inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold; }
+  .table { @apply w-full text-left text-sm; }
+  .table th { @apply border-b px-2 py-2 font-semibold; border-color: var(--border); }
+  .table td { @apply border-b px-2 py-2 align-top; border-color: var(--border); }
+
+}
+
+/* Kept outside @layer so dynamic class names (st-${status}) are never purged. */
+/* Status colors (AA contrast with their text color). Never the only signal: squares also show text + icon. */
+.st-free { background: #6b7280; color: #fff; }
+.st-upcoming { background: #1d4ed8; color: #fff; }
+.st-in_progress { background: #facc15; color: #0b2638; }
+.st-submitted { background: #6d28d9; color: #fff; }
+.st-completed { background: #1e7a55; color: #fff; }
+.st-behind { background: #b91c1c; color: #fff; }
+.tone-green { background: #1e7a55; color: #fff; }
+.tone-yellow { background: #facc15; color: #0b2638; }
+.tone-red { background: #b91c1c; color: #fff; }
+.tone-gray { background: #6b7280; color: #fff; }
+
+:focus-visible { outline: 3px solid #d4a843; outline-offset: 2px; }
+
+.skip-link { position: absolute; left: -9999px; top: 0; }
+.skip-link:focus { left: 1rem; top: 1rem; z-index: 100; background: #d4a843; color: #0b2638; padding: .5rem 1rem; border-radius: .5rem; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+  .confetti-piece { display: none; }
+}
+
+@media print {
+  header, nav, footer, .no-print { display: none !important; }
+  body { background: #fff; color: #000; }
+  .card { box-shadow: none; border-color: #999; break-inside: avoid; }
+  a { color: #000; text-decoration: none; }
+}

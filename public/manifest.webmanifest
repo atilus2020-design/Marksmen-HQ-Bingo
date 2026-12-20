@@ -1,0 +1,24 @@
+{
+  "name": "Marksmen HQ",
+  "short_name": "Marksmen HQ",
+  "description": "Where brotherhood meets accountability. Marksmen Ministry goals, bingo boards and reports.",
+  "id": "/",
+  "start_url": "/?source=pwa",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#123C59",
+  "theme_color": "#123C59",
+  "categories": ["productivity", "lifestyle"],
+  "icons": [
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "/icons/icon.svg", "sizes": "any", "type": "image/svg+xml" }
+  ],
+  "shortcuts": [
+    { "name": "Bingo Boards", "url": "/boards" },
+    { "name": "My Assignments", "url": "/assignments" },
+    { "name": "Weekly Report", "url": "/reports" }
+  ]
+}
