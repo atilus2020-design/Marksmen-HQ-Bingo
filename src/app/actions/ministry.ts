@@ -217,6 +217,30 @@ export async function postAnnouncement(form: FormData) {
   done(back, "Announcement posted.");
 }
 
+// Leadership only (also enforced by the announcements RLS policy). The update and
+// delete return the affected row, so a refused or missing row is reported.
+export async function setAnnouncementPinned(pinned: boolean, form: FormData) {
+  const { back, viewer, supabase } = await ctx(form, "/");
+  if (!viewer.isAdmin) fail(back, "Only leadership can change announcements.");
+  const id = uuid.safeParse(form.get("id"));
+  if (!id.success) fail(back, "Unknown announcement.");
+  const { data, error } = await supabase.from("announcements").update({ pinned }).eq("id", id.data).select("id");
+  if (error) fail(back, friendly(error));
+  if (!data?.length) fail(back, "That announcement no longer exists.");
+  done(back, pinned ? "Announcement pinned." : "Announcement unpinned.");
+}
+
+export async function deleteAnnouncement(form: FormData) {
+  const { back, viewer, supabase } = await ctx(form, "/");
+  if (!viewer.isAdmin) fail(back, "Only leadership can delete announcements.");
+  const id = uuid.safeParse(form.get("id"));
+  if (!id.success) fail(back, "Unknown announcement.");
+  const { data, error } = await supabase.from("announcements").delete().eq("id", id.data).select("id");
+  if (error) fail(back, friendly(error));
+  if (!data?.length) fail(back, "That announcement no longer exists.");
+  done(back, "Announcement deleted.");
+}
+
 export async function updateMyProfile(form: FormData) {
   const { back, viewer, supabase } = await ctx(form, "/members");
   const parsed = z

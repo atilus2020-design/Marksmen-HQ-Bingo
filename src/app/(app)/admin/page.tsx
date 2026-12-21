@@ -6,6 +6,7 @@ import {
   awardBadge, changeAccessCode, clearSampleData, createMissingCodes, createYear, importGoals, makeCurrentYear, setAccessCodeActive, saveBoardSettings, saveGroup, saveYearSettings, setMembership, updateUser,
 } from "@/app/actions/admin";
 import { postAnnouncement } from "@/app/actions/ministry";
+import { AnnouncementActions } from "@/components/AnnouncementActions";
 
 export const metadata: Metadata = { title: "Admin Settings" };
 
@@ -231,7 +232,12 @@ async function Import({ back }: { back: string }) {
 
 async function Recognition({ back }: { back: string }) {
   const supabase = await getSupabase();
-  const [groups, years, { data: badges }] = await Promise.all([getGroups(), getYears(), supabase.from("badges").select("id, name, icon").eq("manual", true)]);
+  const [groups, years, { data: badges }, { data: posts }] = await Promise.all([
+    getGroups(),
+    getYears(),
+    supabase.from("badges").select("id, name, icon").eq("manual", true),
+    supabase.from("announcements").select("id, title, body, pinned, published_at").order("pinned", { ascending: false }).order("published_at", { ascending: false }),
+  ]);
   const current = years.find((y) => y.is_current);
   return (
     <div className="space-y-4">
@@ -254,6 +260,24 @@ async function Recognition({ back }: { back: string }) {
           <label className="flex items-center gap-2"><input type="checkbox" name="pinned" className="h-5 w-5" /> Pin to the top of Home</label>
           <button className="btn-primary justify-self-start">Post</button>
         </form>
+      </section>
+      <section className="card" aria-labelledby="an-all">
+        <h2 id="an-all" className="h2 mb-2">All announcements ({(posts ?? []).length})</h2>
+        <p className="muted mb-2 text-sm">Home shows the newest 4, pinned first.</p>
+        {(posts ?? []).length === 0 ? (
+          <p className="muted text-sm">None posted yet.</p>
+        ) : (
+          <ul className="space-y-3">
+            {(posts ?? []).map((p) => (
+              <li key={p.id} className="border-l-4 border-gold pl-3">
+                <p className="font-semibold">{p.pinned ? "📌 " : ""}{p.title}</p>
+                <p className="text-sm">{p.body}</p>
+                <p className="text-xs muted">{fmtDate(p.published_at)}</p>
+                <AnnouncementActions id={p.id} title={p.title} pinned={p.pinned} back={back} />
+              </li>
+            ))}
+          </ul>
+        )}
       </section>
     </div>
   );

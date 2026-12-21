@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { AnnouncementActions } from "@/components/AnnouncementActions";
 import { BingoBoard } from "@/components/BingoBoard";
 import { Empty, Flash, HealthBadge, Stat } from "@/components/ui";
 import { fmtDate, getSupabase, getYear, loadMinistry, requireViewer } from "@/lib/data";
@@ -26,7 +27,8 @@ export default async function Home({ searchParams }: { searchParams: Promise<Rec
 
   return (
     <div className="space-y-6">
-      <Flash message={sp.denied ? "That page is for leadership only." : null} tone={sp.denied ? "red" : "green"} />
+      <Flash message={sp.denied ? "That page is for leadership only." : sp.err} tone="red" />
+      <Flash message={sp.msg} />
       <section>
         <h1 className="h1">
           {greet}, {viewer.profile.full_name.split(" ")[0] || "brother"}
@@ -43,7 +45,12 @@ export default async function Home({ searchParams }: { searchParams: Promise<Rec
 
       <div className="grid gap-4 lg:grid-cols-3">
         <section className="card lg:col-span-2" aria-labelledby="ann-h">
-          <h2 id="ann-h" className="h2 mb-2">Announcements</h2>
+          <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+            <h2 id="ann-h" className="h2">Announcements</h2>
+            {viewer.isAdmin && (
+              <Link className="btn-ghost px-3 text-sm" href="/admin?tab=recognition#an">+ Post announcement</Link>
+            )}
+          </div>
           {(announcements ?? []).length === 0 ? (
             <Empty>No announcements yet.</Empty>
           ) : (
@@ -53,6 +60,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<Rec
                   <p className="font-semibold">{a.pinned ? "📌 " : ""}{a.title}</p>
                   <p className="text-sm">{a.body}</p>
                   <p className="text-xs muted">{fmtDate(a.published_at)}</p>
+                  {viewer.isAdmin && <AnnouncementActions id={a.id} title={a.title} pinned={a.pinned} back="/" />}
                 </li>
               ))}
             </ul>
