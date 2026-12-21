@@ -98,6 +98,13 @@ export async function promoteSuggestion(form: FormData) {
   done(back, "Suggestion promoted to a proposal.");
 }
 
+// Each decision button posts through its own bound action, so the decision never
+// depends on the browser reporting which submit button was pressed.
+export async function reviewEventAs(decision: string, form: FormData) {
+  form.set("decision", decision);
+  return reviewEvent(form);
+}
+
 export async function reviewEvent(form: FormData) {
   const { back, supabase } = await ctx(form, "/events");
   const parsed = z
@@ -172,6 +179,11 @@ export async function addFinanceEntry(form: FormData) {
   });
   if (error) fail(back, friendly(error));
   done(back, viewer.isAdmin ? "Entry recorded and approved." : "Entry recorded — pending leadership approval.");
+}
+
+export async function decideFinanceAs(decision: string, form: FormData) {
+  form.set("decision", decision);
+  return decideFinance(form);
 }
 
 export async function decideFinance(form: FormData) {

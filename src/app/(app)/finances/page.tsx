@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Empty, Flash, PageHeader, Stat } from "@/components/ui";
 import { fmtDate, fmtMoney, getGroups, getProfilesMap, getSupabase, getYear, requireViewer, todayIso } from "@/lib/data";
-import { addFinanceEntry, decideFinance } from "@/app/actions/ministry";
+import { addFinanceEntry, decideFinanceAs } from "@/app/actions/ministry";
 
 export const metadata: Metadata = { title: "Financial Tracker" };
 
@@ -53,11 +53,11 @@ export default async function FinancesPage({ searchParams }: { searchParams: Pro
                       <li key={e.id} className="flex flex-wrap items-center justify-between gap-2">
                         <span>{e.type === "income" ? "+" : "−"}{fmtMoney(e.amount)} · {e.description} · {fmtDate(e.date)}</span>
                         {viewer.isAdmin && (
-                          <form action={decideFinance} className="flex gap-1">
+                          <form action={decideFinanceAs.bind(null, "approved")} className="flex gap-1">
                             <input type="hidden" name="back" value="/finances" />
                             <input type="hidden" name="id" value={e.id} />
-                            <button className="btn btn-ok px-3" name="decision" value="approved">Approve</button>
-                            <button className="btn-ghost px-3" name="decision" value="rejected">Reject</button>
+                            <button className="btn btn-ok px-3" formAction={decideFinanceAs.bind(null, "approved")}>Approve</button>
+                            <button className="btn-ghost px-3" formAction={decideFinanceAs.bind(null, "rejected")}>Reject</button>
                           </form>
                         )}
                       </li>

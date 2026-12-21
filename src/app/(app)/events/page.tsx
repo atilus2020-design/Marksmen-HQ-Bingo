@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Empty, Flash, PageHeader } from "@/components/ui";
 import { fmtDate, fmtMoney, getGroups, getSupabase, getYear, requireViewer } from "@/lib/data";
-import { createEvent, promoteSuggestion, recordOutcome, respondHelp, reviewEvent } from "@/app/actions/ministry";
+import { createEvent, promoteSuggestion, recordOutcome, respondHelp, reviewEventAs } from "@/app/actions/ministry";
 
 export const metadata: Metadata = { title: "Event Proposals" };
 
@@ -104,7 +104,7 @@ export default async function EventsPage({ searchParams }: { searchParams: Promi
                       <form action={promoteSuggestion}><input type="hidden" name="back" value={back} /><input type="hidden" name="id" value={e.id} /><button className="btn-primary">Turn into a proposal</button></form>
                     )}
                     {viewer.isAdmin && (status === "proposed" || (status === "approved" && out)) && (
-                      <form action={reviewEvent} className="space-y-2">
+                      <form action={reviewEventAs.bind(null, status === "proposed" ? "approved" : "completed")} className="space-y-2">
                         <input type="hidden" name="back" value={back} />
                         <input type="hidden" name="id" value={e.id} />
                         <label className="label" htmlFor={`n-${e.id}`}>Leadership note</label>
@@ -112,12 +112,12 @@ export default async function EventsPage({ searchParams }: { searchParams: Promi
                         <div className="flex flex-wrap gap-2">
                           {status === "proposed" ? (
                             <>
-                              <button className="btn btn-ok" name="decision" value="approved">Approve</button>
-                              <button className="btn-ghost" name="decision" value="returned">Return</button>
-                              <button className="btn-danger" name="decision" value="rejected">Reject</button>
+                              <button className="btn btn-ok" formAction={reviewEventAs.bind(null, "approved")}>Approve</button>
+                              <button className="btn-ghost" formAction={reviewEventAs.bind(null, "returned")}>Return</button>
+                              <button className="btn-danger" formAction={reviewEventAs.bind(null, "rejected")}>Reject</button>
                             </>
                           ) : (
-                            <button className="btn btn-ok" name="decision" value="completed">Verify outcome & complete</button>
+                            <button className="btn btn-ok" formAction={reviewEventAs.bind(null, "completed")}>Verify outcome & complete</button>
                           )}
                         </div>
                       </form>
