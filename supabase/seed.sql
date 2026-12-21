@@ -195,8 +195,8 @@ select b.id, s.r, s.c, b.categories[s.c],
   case s.code when 'n' then s.noun else null end,
   case s.r when 1 then date '2027-12-31' when 2 then date '2027-06-30' when 3 then date '2027-03-31' else null end,
   case
-    when s.code in ('w') then 'Log each week the activity happens. Target: 48 of 52 weeks.'
-    when s.code in ('m') then 'Log each month the activity happens. Target: 10 of 12 months.'
+    when s.code in ('w') then 'Log each week the activity happens.'
+    when s.code in ('m') then 'Log each month the activity happens.'
     when s.code = 'n' then 'Add amounts as they happen, with a short note.'
     else 'Complete every milestone and upload evidence.'
   end,

@@ -113,16 +113,19 @@ export async function GoalPanel({
           </div>
           <div>
             <dt className="muted">Deadline</dt>
-            <dd className="font-semibold">{g.kind === "weekly" ? "Every week (48 of 52)" : g.kind === "monthly" ? "Every month (10 of 12)" : fmtDate(g.deadline)}</dd>
+            <dd className="font-semibold">{g.kind === "weekly" ? `Every week (${year.weekly_target} of 52)` : g.kind === "monthly" ? `Every month (${year.monthly_target} of 12)` : fmtDate(g.deadline)}</dd>
           </div>
           <div>
             <dt className="muted">Approval</dt>
             <dd className="font-semibold">{g.requires_approval ? "Leadership approves" : "Not required"}</dd>
           </div>
         </dl>
-        {g.completion_requirements && (
+        {(g.completion_requirements || g.kind === "weekly" || g.kind === "monthly") && (
           <p className="text-sm">
             <strong>To complete:</strong> {g.completion_requirements}
+            {/* The target always comes from the year's settings, so changing it updates every goal. */}
+            {g.kind === "weekly" && ` Target: ${year.weekly_target} of 52 weeks.`}
+            {g.kind === "monthly" && ` Target: ${year.monthly_target} of 12 months.`}
           </p>
         )}
         {g.evidence_types.length > 0 && <p className="text-sm"><strong>Accepted evidence:</strong> {g.evidence_types.join(", ")}</p>}

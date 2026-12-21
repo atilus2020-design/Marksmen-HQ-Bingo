@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { PageHeader } from "@/components/ui";
 import { STATUS_META } from "@/lib/bingo/types";
-import { requireViewer } from "@/lib/data";
+import { getYear, requireViewer } from "@/lib/data";
 
 export const metadata: Metadata = { title: "Resource Center" };
 
@@ -31,6 +31,9 @@ const ROLES: [string, string, string, string, string][] = [
 
 export default async function Resources() {
   await requireViewer();
+  const year = await getYear();
+  const weekly = year?.weekly_target ?? 48;
+  const monthly = year?.monthly_target ?? 10;
   return (
     <div className="space-y-5">
       <PageHeader title="Resource Center" subtitle="How the bingo works, evidence guidelines and who can do what." />
@@ -41,7 +44,7 @@ export default async function Resources() {
           <li>Rows are timelines: <strong>Annual</strong> (due Dec 31), <strong>Midyear</strong> (Jun 30), <strong>First quarter</strong> (Mar 31), <strong>Weekly</strong> and <strong>Monthly</strong> (recurring).</li>
           <li>A square is marked when it is free or its goal is <strong>approved</strong> by leadership. Five marked in a row, column or diagonal = <strong>BINGO</strong> (12 possible lines).</li>
           <li>Free spaces help make bingos but never count toward completion. Completion is always out of 22. <strong>Blackout</strong> = all 22 approved.</li>
-          <li>Weekly goals need <strong>48 of 52</strong> weeks and monthly goals <strong>10 of 12</strong> months (leadership can adjust). Logging one week never completes a square. If you fall below pace the square turns red, so keep logging.</li>
+          <li>Weekly goals need <strong>{weekly} of 52</strong> weeks and monthly goals <strong>{monthly} of 12</strong> months (leadership can adjust). Logging one week never completes a square. If you fall below pace the square turns red, so keep logging.</li>
           <li>A group is <strong>on track</strong> when at least 70% of the goals due so far are met. It's about what's due now, not the whole year.</li>
         </ul>
         <h3 className="font-semibold">Square colors</h3>
