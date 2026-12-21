@@ -73,13 +73,13 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           <div className="flex items-center gap-1">
             <ThemeToggle />
             <form action={signOut}>
-              <button className="btn px-2 text-xs text-white/90" type="submit">Sign out</button>
+              <button className="btn whitespace-nowrap px-2 text-xs text-white/90" type="submit">Sign out</button>
             </form>
-            <Nav items={items} />
+            <Nav items={items} variant="mobile" />
           </div>
         </div>
         <div className="mx-auto hidden max-w-7xl px-3 pb-2 lg:block">
-          <Nav items={items} />
+          <Nav items={items} variant="desktop" />
         </div>
         {year?.as_of_override && (
           <p className="bg-gold px-3 py-1 text-center text-xs font-semibold text-navy-900">

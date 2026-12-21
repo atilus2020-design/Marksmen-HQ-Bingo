@@ -10,12 +10,16 @@ export interface NavItem {
   badge?: number;
 }
 
-export function Nav({ items }: { items: NavItem[] }) {
+/**
+ * Main navigation. Render it twice with different variants: "desktop" is the full row of
+ * links (wide screens only), "mobile" is the ☰ button and its drop-down (narrow screens only).
+ */
+export function Nav({ items, variant }: { items: NavItem[]; variant: "desktop" | "mobile" }) {
   const path = usePathname();
   const [open, setOpen] = useState(false);
   const active = (href: string) => (href === "/" ? path === "/" : path === href || path.startsWith(href + "/"));
-  return (
-    <>
+  if (variant === "desktop") {
+    return (
       <nav aria-label="Main" className="hidden lg:block">
         <ul className="flex flex-wrap gap-1">
           {items.map((i) => (
@@ -34,6 +38,10 @@ export function Nav({ items }: { items: NavItem[] }) {
           ))}
         </ul>
       </nav>
+    );
+  }
+  return (
+    <>
       <div className="lg:hidden">
         <button
           type="button"
