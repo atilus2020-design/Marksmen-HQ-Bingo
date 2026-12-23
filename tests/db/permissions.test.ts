@@ -213,6 +213,14 @@ d("Row Level Security: cross-group isolation (acceptance test 10)", () => {
     const admin = await as("admin");
     const appr = await admin.rpc("review_event", { p_event: prop.data.id, p_decision: "approved" });
     expect(appr.error).toBeNull();
+    // Only leadership can remove an event once it is approved.
+    for (const c of [member, leader]) {
+      const del = await c.from("events").delete().eq("id", prop.data.id).select();
+      expect(del.data ?? []).toHaveLength(0);
+    }
+    const still = await service().from("events").select("id").eq("id", prop.data.id);
+    expect(still.data).toHaveLength(1);
+
     await service().from("events").delete().in("id", [ok.data.id, prop.data.id]);
   });
 

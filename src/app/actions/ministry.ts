@@ -116,6 +116,19 @@ export async function reviewEvent(form: FormData) {
   done(back, `Event ${parsed.data.decision}.`);
 }
 
+// Leadership only (also enforced by the events_delete RLS policy). Limited to approved
+// events so a completed event's verified outcome can't be erased here.
+export async function removeApprovedEvent(form: FormData) {
+  const { back, viewer, supabase } = await ctx(form, "/events");
+  if (!viewer.isAdmin) fail(back, "Only leadership can remove events.");
+  const id = uuid.safeParse(form.get("id"));
+  if (!id.success) fail(back, "Unknown event.");
+  const { data, error } = await supabase.from("events").delete().eq("id", id.data).eq("status", "approved").select("id");
+  if (error) fail(back, friendly(error));
+  if (!data?.length) fail(back, "That event was already removed or is no longer approved.");
+  done(back, "Event removed.");
+}
+
 export async function recordOutcome(form: FormData) {
   const { back, viewer, supabase } = await ctx(form, "/events");
   const parsed = z

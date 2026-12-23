@@ -11,7 +11,7 @@
 4. Check **Weekly report compliance**. A missing report is a reason to check on a brother, not to scold him.
 
 ### Events and money
-- **Events:** leaders propose, members suggest. Approve, Return (with a note) or Reject. After the event, the leader records the outcome; you **Verify outcome & complete**.
+- **Events:** leaders propose, members suggest. Approve, Return (with a note) or Reject. After the event, the leader records the outcome; you **Verify outcome & complete**. If plans change after approval, use **Remove event** on the approved event. It comes off the Events page and the calendar for everyone and can't be undone, so let the group's leader know.
 - **Finances:** leaders' entries wait for you (Approve/Reject). Yours are approved automatically. Recordkeeping only: no payments happen in the app.
 
 ### Access codes and people (Admin → Access codes & people)

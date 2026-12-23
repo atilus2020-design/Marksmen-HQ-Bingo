@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Empty, Flash, PageHeader } from "@/components/ui";
 import { fmtDate, fmtMoney, getGroups, getSupabase, getYear, requireViewer } from "@/lib/data";
-import { createEvent, promoteSuggestion, recordOutcome, respondHelp, reviewEventAs } from "@/app/actions/ministry";
+import { createEvent, promoteSuggestion, recordOutcome, removeApprovedEvent, respondHelp, reviewEventAs } from "@/app/actions/ministry";
 
 export const metadata: Metadata = { title: "Event Proposals" };
 
@@ -133,6 +133,17 @@ export default async function EventsPage({ searchParams }: { searchParams: Promi
                           <F label="Amount raised" name="amount_raised" type="number" defaultValue={out?.amount_raised ?? ""} />
                           <div className="col-span-2"><F label="Notes & impact" name="notes" textarea defaultValue={out?.notes ?? ""} /></div>
                           <button className="btn-primary col-span-2 justify-self-start">Save outcome</button>
+                        </form>
+                      </details>
+                    )}
+                    {viewer.isAdmin && status === "approved" && (
+                      <details>
+                        <summary className="btn-ghost cursor-pointer list-none" aria-label={`Remove event: ${e.name}`}>Remove event</summary>
+                        <form action={removeApprovedEvent} className="mt-2 flex flex-wrap items-center gap-2">
+                          <input type="hidden" name="back" value={back} />
+                          <input type="hidden" name="id" value={e.id} />
+                          <span className="text-sm">Remove from Events and the calendar for everyone? This also deletes its help requests, review notes and any reported outcome.</span>
+                          <button className="btn-danger">Yes, remove</button>
                         </form>
                       </details>
                     )}
